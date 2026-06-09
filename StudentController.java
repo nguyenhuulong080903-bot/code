@@ -75,61 +75,39 @@ public class StudentController {
     /**
      * Tìm kiếm sinh viên theo tên (partial match) và sắp xếp kết quả A → Z.
      *
-     * @param ls danh sách sinh viên hiện tại
+     * @param ls   danh sách sinh viên hiện tại
+     * @param name từ khóa tìm kiếm (nhập từ View)
+     * @return danh sách đã lọc và sắp xếp
      */
-    public void findAndSort(ArrayList<Student> ls) {
-        if (ls.isEmpty()) {
-            System.out.println("List is empty.");
-            return;
-        }
-        ArrayList<Student> listFound = getListStudentByName(ls);
-        if (listFound.isEmpty()) {
-            System.out.println("No student found.");
-        } else {
-            // Sắp xếp theo tên A → Z dùng Comparator (overwrite compare())
-            Collections.sort(listFound, new Comparator<Student>() {
-                @Override
-                public int compare(Student s1, Student s2) {
-                    return s1.getStudentName().compareToIgnoreCase(s2.getStudentName());
-                }
-            });
-            System.out.printf("%-20s%-15s%-15s\n", "Student name", "Semester", "Course Name");
-            System.out.println("--------------------------------------------------");
-            for (Student student : listFound) {
-                student.print();
+    public ArrayList<Student> findAndSort(ArrayList<Student> ls, String name) {
+        ArrayList<Student> listFound = getListStudentByName(ls, name);
+        Collections.sort(listFound, new Comparator<Student>() {
+            @Override
+            public int compare(Student s1, Student s2) {
+                return s1.getStudentName().compareToIgnoreCase(s2.getStudentName());
             }
-        }
+        });
+        return listFound;
     }
 
     /**
-     * Cho phép người dùng cập nhật hoặc xóa sinh viên theo ID.
+     * Xóa sinh viên khỏi danh sách.
      *
-     * @param ls danh sách sinh viên hiện tại
+     * @param ls      danh sách sinh viên
+     * @param student sinh viên cần xóa
      */
-    public void updateOrDelete(ArrayList<Student> ls) {
-        if (ls.isEmpty()) {
-            System.out.println("List is empty.");
-            return;
-        }
+    public void deleteStudent(ArrayList<Student> ls, Student student) {
+        ls.remove(student);
+    }
 
-        System.out.print("Enter id: ");
-        String id = validation.checkInputString();
-
-        ArrayList<Student> listFound = getListStudentById(ls, id);
-        if (listFound.isEmpty()) {
-            System.out.println("No student found with id [" + id + "].");
-            return;
-        }
-
-        Student student = selectStudentFromList(listFound);
-
-        System.out.print("Do you want to update (U) or delete (D) student: ");
-        if (validation.checkInputUD()) {
-            updateStudent(ls, student);
-        } else {
-            ls.remove(student);
-            System.out.println("Delete success.");
-        }
+    /**
+     * Cập nhật thông tin sinh viên (gọi từ View sau khi chọn được sinh viên).
+     *
+     * @param ls      danh sách sinh viên
+     * @param student sinh viên cần cập nhật
+     */
+    public void updateStudent(ArrayList<Student> ls, Student student) {
+        update(ls, student);
     }
 
     /**
@@ -159,7 +137,7 @@ public class StudentController {
      * @param ls      danh sách sinh viên
      * @param student sinh viên cần cập nhật
      */
-    private void updateStudent(ArrayList<Student> ls, Student student) {
+    private void update(ArrayList<Student> ls, Student student) {
         System.out.print("Enter id: ");
         String idNew = validation.checkInputString();
 
@@ -201,13 +179,12 @@ public class StudentController {
     /**
      * Tìm sinh viên theo tên hoặc một phần tên (không phân biệt hoa thường).
      *
-     * @param ls danh sách sinh viên
-     * @return danh sách sinh viên khớp với tên tìm kiếm
+     * @param ls   danh sách sinh viên
+     * @param name từ khóa tìm kiếm
+     * @return danh sách sinh viên khớp
      */
-    private ArrayList<Student> getListStudentByName(ArrayList<Student> ls) {
+    private ArrayList<Student> getListStudentByName(ArrayList<Student> ls, String name) {
         ArrayList<Student> listFound = new ArrayList<Student>();
-        System.out.print("Enter name to search: ");
-        String name = validation.checkInputString();
         for (Student student : ls) {
             if (student.getStudentName().toLowerCase().contains(name.toLowerCase())) {
                 listFound.add(student);
@@ -223,7 +200,7 @@ public class StudentController {
      * @param id mã sinh viên cần tìm
      * @return danh sách sinh viên có id khớp
      */
-    private ArrayList<Student> getListStudentById(ArrayList<Student> ls, String id) {
+    public ArrayList<Student> getListStudentById(ArrayList<Student> ls, String id) {
         ArrayList<Student> listFound = new ArrayList<Student>();
         for (Student student : ls) {
             if (id.equalsIgnoreCase(student.getId())) {
@@ -231,33 +208,6 @@ public class StudentController {
             }
         }
         return listFound;
-    }
-
-    /**
-     * Hiển thị danh sách tìm được và cho người dùng chọn một bản ghi.
-     * Nếu chỉ có 1 bản ghi, tự động trả về luôn.
-     *
-     * @param listFound danh sách sinh viên tìm được
-     * @return sinh viên được chọn
-     */
-    private Student selectStudentFromList(ArrayList<Student> listFound) {
-        if (listFound.size() == 1) {
-            return listFound.get(0);
-        }
-        System.out.println("Multiple records found. Please select one:");
-        System.out.printf("%-10s%-20s%-15s%-15s\n", "No.", "Student name", "Semester", "Course Name");
-        System.out.println("--------------------------------------------------");
-        for (int i = 0; i < listFound.size(); i++) {
-            Student student = listFound.get(i);
-            System.out.printf("%-10d%-20s%-15s%-15s\n",
-                    (i + 1),
-                    student.getStudentName(),
-                    student.getSemester(),
-                    student.getCourseName());
-        }
-        System.out.print("Enter student number: ");
-        int choice = validation.checkInputIntLimit(1, listFound.size());
-        return listFound.get(choice - 1);
     }
 
     /**

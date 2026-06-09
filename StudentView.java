@@ -6,7 +6,7 @@ import Util.Validation;
 import java.util.ArrayList;
 
 /**
- * StudentView - Điều phối vòng lặp chính và gọi các chức năng
+ * StudentView - Điều phối vòng lặp chính, hiển thị và nhận input
  *
  * @author THAYCACAC
  */
@@ -45,6 +45,88 @@ public class StudentView {
     }
 
     /**
+     * Xử lý chức năng Find and Sort:
+     * nhận tên từ người dùng, gọi controller, in kết quả
+     *
+     * @param ls danh sách sinh viên
+     */
+    private void handleFindAndSort(ArrayList<Student> ls) {
+        if (ls.isEmpty()) {
+            System.out.println("List is empty.");
+            return;
+        }
+        System.out.print("Enter name to search: ");
+        String name = validation.checkInputString();
+
+        ArrayList<Student> listFound = controller.findAndSort(ls, name);
+        if (listFound.isEmpty()) {
+            System.out.println("No student found.");
+        } else {
+            System.out.printf("%-20s%-15s%-15s\n", "Student name", "Semester", "Course Name");
+            System.out.println("--------------------------------------------------");
+            for (Student student : listFound) {
+                student.print();
+            }
+        }
+    }
+
+    /**
+     * Xử lý chức năng Update/Delete:
+     * nhận ID, hiển thị danh sách tìm được, cho chọn rồi hỏi U/D
+     *
+     * @param ls danh sách sinh viên
+     */
+    private void handleUpdateOrDelete(ArrayList<Student> ls) {
+        if (ls.isEmpty()) {
+            System.out.println("List is empty.");
+            return;
+        }
+
+        System.out.print("Enter id: ");
+        String id = validation.checkInputString();
+
+        ArrayList<Student> listFound = controller.getListStudentById(ls, id);
+        if (listFound.isEmpty()) {
+            System.out.println("No student found with id [" + id + "].");
+            return;
+        }
+
+        Student student = selectStudentFromList(listFound);
+
+        System.out.print("Do you want to update (U) or delete (D) student: ");
+        if (validation.checkInputUD()) {
+            controller.updateStudent(ls, student);
+        } else {
+            controller.deleteStudent(ls, student);
+            System.out.println("Delete success.");
+        }
+    }
+
+    /**
+     * Hiển thị danh sách và cho người dùng chọn một sinh viên.
+     * Nếu chỉ có 1 bản ghi thì tự động chọn luôn.
+     *
+     * @param listFound danh sách sinh viên tìm được
+     * @return sinh viên được chọn
+     */
+    private Student selectStudentFromList(ArrayList<Student> listFound) {
+        if (listFound.size() == 1) {
+            return listFound.get(0);
+        }
+        System.out.println("Multiple records found. Please select one:");
+        System.out.printf("%-10s%-20s%-15s%-15s\n", "No.", "Student name", "Semester", "Course Name");
+        System.out.println("--------------------------------------------------");
+        for (int i = 0; i < listFound.size(); i++) {
+            Student s = listFound.get(i);
+            System.out.printf("%-10d%-20s%-15s%-15s\n",
+                    (i + 1), s.getStudentName(), s.getSemester(), s.getCourseName());
+        }
+        System.out.print("Enter student number: ");
+        int choice = validation.checkInputIntLimit(1, listFound.size());
+        return listFound.get(choice - 1);
+    }
+
+    /**
      * Vòng lặp chính của chương trình — hiển thị menu và xử lý lựa chọn
      */
     public void run() {
@@ -59,10 +141,10 @@ public class StudentView {
                     controller.createStudent(ls);
                     break;
                 case 2:
-                    controller.findAndSort(ls);
+                    handleFindAndSort(ls);
                     break;
                 case 3:
-                    controller.updateOrDelete(ls);
+                    handleUpdateOrDelete(ls);
                     break;
                 case 4:
                     controller.report(ls);
